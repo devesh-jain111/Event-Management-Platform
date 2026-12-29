@@ -7,18 +7,24 @@ const features = [
     title: "Discover experiences",
     description:
       "Find events that match your interests and make every moment count.",
+    href: "/events",
+    label: "Discover experiences: browse all events",
   },
   {
     icon: "◈",
     title: "Simple ticket booking",
     description:
       "Book your tickets in a few clicks with a smooth checkout experience.",
+    href: "/events",
+    label: "Simple ticket booking: find an event and book tickets",
   },
   {
     icon: "⌁",
     title: "Everything in one place",
     description:
       "Manage registrations and access your event tickets with ease.",
+    href: "/dashboard",
+    label: "Everything in one place: open your dashboard",
   },
 ];
 
@@ -145,15 +151,26 @@ export default function Home() {
 
         <div className="feature-list">
           {features.map((feature, index) => (
-            <div className="feature-item" key={feature.title}>
-              <span className="feature-number">0{index + 1}</span>
-              <span className="feature-icon">{feature.icon}</span>
+            <Link
+              href={feature.href}
+              className="feature-item"
+              key={feature.title}
+              aria-label={feature.label}
+            >
+              <span className="feature-number" aria-hidden="true">
+                0{index + 1}
+              </span>
+              <span className="feature-icon" aria-hidden="true">
+                {feature.icon}
+              </span>
               <div>
                 <h3>{feature.title}</h3>
                 <p>{feature.description}</p>
               </div>
-              <span className="feature-arrow">↗</span>
-            </div>
+              <span className="feature-arrow" aria-hidden="true">
+                ↗
+              </span>
+            </Link>
           ))}
         </div>
       </section>
