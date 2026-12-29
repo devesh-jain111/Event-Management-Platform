@@ -1,0 +1,33 @@
+# Deployment guide
+
+Target: **MongoDB Atlas** (database) → **Render** (API) → **Vercel** (frontend). All three have free tiers. You need your own accounts; nothing is deployed yet.
+
+## 1. MongoDB Atlas
+1. Create a free M0 cluster at https://cloud.mongodb.com.
+2. Database Access → add a user with a strong password (read/write).
+3. Network Access → add `0.0.0.0/0` (Render free instances don't have fixed IPs).
+4. Connect → Drivers → copy the string and add the database name:
+   `mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/eventify?retryWrites=true&w=majority`
+
+## 2. Backend on Render
+1. https://dashboard.render.com → New → Web Service → connect the GitHub repo, branch to deploy.
+2. Root directory `backend`, build `npm ci`, start `npm start`, health check path `/api/health`.
+   (Or New → Blueprint and point it at `deployment/render.yaml`.)
+3. Environment variables:
+   - `NODE_ENV=production`
+   - `MONGODB_URI=<Atlas string>`
+   - `JWT_SECRET=<output of node -e "console.log(require('crypto').randomBytes(48).toString('hex'))">`
+   - `CLIENT_URL=<your Vercel URL, set after step 3, e.g. https://eventify.vercel.app>` (comma-separate multiple)
+4. Deploy, then open `https://<service>.onrender.com/api/health` → expect `"database":"connected"`.
+5. Optional demo data: Render Shell → `npm run seed` (**wipes** existing data).
+
+## 3. Frontend on Vercel
+1. https://vercel.com/new → import the repo, root directory `frontend` (Next.js detected).
+2. Environment variable `NEXT_PUBLIC_API_URL=https://<service>.onrender.com` (no trailing slash, no `/api`).
+3. Deploy. Then go back to Render and set `CLIENT_URL` to the Vercel URL and redeploy the API so CORS allows it.
+
+## 4. Verify
+- Health URL returns ok; the home page shows events; log in with a demo account; book a free event; open the ticket QR; log in as organizer and check in the code.
+- Run E2E against production: `python3 testing/integration-tests/e2e.py https://<your-app>.vercel.app /tmp/shots` (creates test data).
+
+Notes: Render free instances sleep after inactivity; the first request may take ~30–60 s. Changing `NEXT_PUBLIC_API_URL` requires a Vercel redeploy.

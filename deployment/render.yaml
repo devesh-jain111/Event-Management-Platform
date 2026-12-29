@@ -1,0 +1,20 @@
+# Render Blueprint for the Eventify API. Frontend deploys to Vercel (see DEPLOYMENT.md).
+services:
+  - type: web
+    name: eventify-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: CLIENT_URL
+        sync: false
