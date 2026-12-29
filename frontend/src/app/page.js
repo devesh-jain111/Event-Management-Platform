@@ -1,35 +1,5 @@
-const events = [
-  {
-    category: "MUSIC",
-    title: "The Midnight Festival",
-    date: "JAN 18, 2027",
-    location: "Mumbai, India",
-    price: "₹1,499",
-    color: "event-purple",
-    symbol: "♫",
-    tag: "TRENDING",
-  },
-  {
-    category: "TECHNOLOGY",
-    title: "Future Forward Summit",
-    date: "JAN 24, 2027",
-    location: "Bengaluru, India",
-    price: "₹999",
-    color: "event-blue",
-    symbol: "✳",
-    tag: "POPULAR",
-  },
-  {
-    category: "ART & CULTURE",
-    title: "Colors of Creativity",
-    date: "FEB 02, 2027",
-    location: "Ahmedabad, India",
-    price: "₹799",
-    color: "event-orange",
-    symbol: "✺",
-    tag: "NEW",
-  },
-];
+import Link from "next/link";
+import FeaturedEvents from "@/components/FeaturedEvents";
 
 const features = [
   {
@@ -55,27 +25,6 @@ const features = [
 export default function Home() {
   return (
     <main>
-      <nav className="navbar">
-        <a className="brand" href="#">
-          <span className="brand-icon">e</span>
-          eventify<span className="brand-dot">.</span>
-        </a>
-
-        <div className="nav-links">
-          <a href="#explore">Explore</a>
-          <a href="#features">Why Eventify</a>
-          <a href="#about">About</a>
-        </div>
-
-        <div className="nav-actions">
-          <a href="#explore" className="login-link">
-            Log in
-          </a>
-          <a href="#explore" className="nav-button">
-            Explore events ↗
-          </a>
-        </div>
-      </nav>
 
       <section className="hero" id="about">
         <div className="hero-glow glow-one" />
@@ -101,9 +50,9 @@ export default function Home() {
           </p>
 
           <div className="hero-actions">
-            <a href="#explore" className="primary-button">
+            <Link href="/events" className="primary-button">
               Discover events <span>↗</span>
-            </a>
+            </Link>
             <a href="#features" className="secondary-button">
               How it works <span>→</span>
             </a>
@@ -172,37 +121,12 @@ export default function Home() {
             </h2>
             <p>Good times are closer than you think.</p>
           </div>
-          <a href="#explore" className="view-all">
+          <Link href="/events" className="view-all">
             Explore all events ↗
-          </a>
+          </Link>
         </div>
 
-        <div className="event-grid">
-          {events.map((event) => (
-            <article className="event-card" key={event.title}>
-              <div className={`event-art ${event.color}`}>
-                <span className="event-tag">{event.tag}</span>
-                <span className="event-art-symbol">{event.symbol}</span>
-                <span className="event-art-name">{event.category}</span>
-              </div>
-
-              <div className="event-info">
-                <span className="event-date">{event.date}</span>
-                <h3>{event.title}</h3>
-                <p className="event-location">⌖ {event.location}</p>
-                <div className="event-footer">
-                  <div>
-                    <small>Starting from</small>
-                    <strong>{event.price}</strong>
-                  </div>
-                  <a href="#features" aria-label={`View ${event.title}`}>
-                    ↗
-                  </a>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
+        <FeaturedEvents />
       </section>
 
       <section className="features-section" id="features">
@@ -237,23 +161,14 @@ export default function Home() {
       <section className="cta-section">
         <span className="eyebrow">YOUR STORY STARTS HERE</span>
         <h2>
-          Don't just hear about it.
+          Don&apos;t just hear about it.
           <br />
           <span>Be there.</span>
         </h2>
-        <a href="#explore" className="primary-button">
+        <Link href="/register" className="primary-button">
           Find your next event ↗
-        </a>
+        </Link>
       </section>
-
-      <footer className="footer">
-        <a className="brand" href="#">
-          <span className="brand-icon">e</span>
-          eventify<span className="brand-dot">.</span>
-        </a>
-        <p>Discover events. Book tickets. Create experiences.</p>
-        <span>© 2026 Eventify. All rights reserved.</span>
-      </footer>
     </main>
   );
 }
