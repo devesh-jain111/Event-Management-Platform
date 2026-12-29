@@ -13,7 +13,7 @@ Status codes: 400 validation / bad id, 401 missing or invalid token, 403 wrong r
 ## Auth
 | Method | Path | Auth | Body / notes |
 |---|---|---|---|
-| POST | `/auth/register` | – | `{ name, email, password (≥8, letter+number) }` → `{ token, user }`. Always role `attendee`. Rate limited. |
+| POST | `/auth/register` | – | `{ name, email, password (≥8 chars) }` → `{ token, user }`. Always role `attendee`. Rate limited. |
 | POST | `/auth/login` | – | `{ email, password }` → `{ token, user }`. Rate limited. |
 | GET | `/auth/me` | any | Current user |
 | POST | `/auth/organizer-request` | attendee | `{ organization, message? }` → request set to `pending` |

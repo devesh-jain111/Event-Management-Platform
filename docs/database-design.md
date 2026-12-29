@@ -13,7 +13,7 @@ Booking 1─* Ticket        Booking 1─0..1 Payment 1─0..1 Refund
 | email | String | required, **unique**, lowercase |
 | password | String | bcrypt hash, `select: false` |
 | role | enum `attendee`,`organizer`,`admin` | default attendee |
-| organizerRequest | { status `none/pending/approved/rejected`, organization, message, requestedAt, reviewedAt } | |
+| organizerRequest | { status `none/pending/approved/rejected`, organization, message, requestedAt } | |
 | isActive | Boolean | disabled users are rejected by auth middleware |
 
 ## events
@@ -29,7 +29,7 @@ Booking 1─* Ticket        Booking 1─0..1 Payment 1─0..1 Refund
 | status | enum `draft`,`published`,`cancelled` | |
 | organizer | ObjectId → users | |
 
-Indexes: text index on title/description/venue/city; `{category, startDate}`; `{organizer}`; `{status, startDate}`.
+Indexes: text index on title/description/venue/city; `{category, startDate}`.
 
 ## bookings
 | Field | Type | Notes |
@@ -47,7 +47,7 @@ Indexes: text index on title/description/venue/city; `{category, startDate}`; `{
 `code` (unique, `EVT-XXXXXXXXXXXX`), booking, event, user, status `valid/checked_in/cancelled`, checkedInAt, checkedInBy. Check-in uses a conditional update (`status: valid → checked_in`) so a ticket is admitted once.
 
 ## payments (demo)
-booking, user, amount, currency `INR`, provider `demo`, unique reference, cardLast4, status `succeeded/refunded`. No card numbers are stored.
+booking, user, amount, currency `INR`, provider `demo`, unique reference, status `succeeded/refunded`. No card numbers are stored.
 
 ## refunds (demo)
 payment, booking, user, amount, reason, status `processed`.
