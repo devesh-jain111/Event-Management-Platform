@@ -8,15 +8,15 @@ exports.stats = async (req, res) => {
     Event.countDocuments(),
     Booking.countDocuments({ status: 'confirmed' }),
     Ticket.countDocuments({ status: 'checked_in' }),
-    Payment.aggregate([{ $group: { _id: null, total: { $sum: '$amount' } } }]),
-    Refund.aggregate([{ $group: { _id: null, total: { $sum: '$amount' } } }]),
+    Payment.aggregate([{ $match: { provider: 'razorpay', status: { $in: ['succeeded', 'refunded'] } } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+    Refund.aggregate([{ $match: { status: 'processed' } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
     User.countDocuments({ 'organizerRequest.status': 'pending' }),
   ]);
   const gross = revenueAgg[0]?.total || 0;
   const refunded = refundAgg[0]?.total || 0;
   res.json({
     success: true,
-    stats: { users, organizers, events, bookings, checkedIn, demoRevenue: gross - refunded, demoRefunded: refunded, pendingRequests },
+    stats: { users, organizers, events, bookings, checkedIn, revenue: gross - refunded, refunded, pendingRequests },
   });
 };
 

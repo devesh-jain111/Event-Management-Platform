@@ -46,7 +46,7 @@ exports.get = async (req, res) => {
   const owner = req.user && (req.user.role === 'admin' || event.organizer._id.toString() === req.user._id.toString());
   if (event.status === 'draft' && !owner) throw ApiError.notFound('Event not found');
   let myBooking = null;
-  if (req.user) myBooking = await Booking.findOne({ user: req.user._id, event: event._id, status: 'confirmed' });
+  if (req.user) myBooking = await Booking.findOne({ user: req.user._id, event: event._id, status: { $in: ['pending_payment', 'confirmed'] } });
   res.json({ success: true, event, myBooking });
 };
 
@@ -103,7 +103,7 @@ exports.attendees = async (req, res) => {
 };
 
 async function cancelAllBookings(event, reason) {
-  const bookings = await Booking.find({ event: event._id, status: 'confirmed' });
+  const bookings = await Booking.find({ event: event._id, status: { $in: ['pending_payment', 'confirmed'] } });
   for (const b of bookings) await cancelBooking(b, { reason, force: true });
   return bookings.length;
 }

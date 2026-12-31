@@ -21,7 +21,12 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json({ limit: '100kb' }));
+app.use(express.json({
+  limit: '100kb',
+  verify(req, res, buffer) {
+    if (req.originalUrl === '/api/payments/webhook') req.rawBody = Buffer.from(buffer);
+  },
+}));
 if (env.NODE_ENV !== 'test') app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
 app.get('/', (req, res) => res.json({ success: true, name: 'Eventify API', docs: '/api/health' }));

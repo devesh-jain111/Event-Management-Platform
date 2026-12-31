@@ -7,7 +7,8 @@ const refundSchema = new mongoose.Schema(
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     amount: { type: Number, required: true, min: 0 },
     reason: { type: String, trim: true, maxlength: 300 },
-    status: { type: String, enum: ['processed'], default: 'processed' },
+    providerRefundId: { type: String, unique: true, sparse: true },
+    status: { type: String, enum: ['pending', 'processed', 'failed'], default: 'processed' },
   },
   { timestamps: true }
 );

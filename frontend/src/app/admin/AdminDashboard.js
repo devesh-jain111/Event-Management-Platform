@@ -44,7 +44,7 @@ function Admin() {
         <StatCard label="Events" value={stats?.events ?? '—'} />
         <StatCard label="Active bookings" value={stats?.bookings ?? '—'} />
         <StatCard label="Checked in" value={stats?.checkedIn ?? '—'} />
-        <StatCard label="Net sales" value={stats ? formatPrice(stats.demoRevenue) : '—'} hint="Demo payments" />
+        <StatCard label="Net sales" value={stats ? formatPrice(stats.revenue) : '—'} hint="Verified Razorpay payments" />
       </div>
       <div className="mb-5 flex flex-wrap gap-2">
         {TABS.map((t) => (
@@ -185,7 +185,7 @@ function Users({ notify }) {
 function Events({ notify }) {
   const s = useList('/admin/events');
   const remove = async (e) => {
-    if (!window.confirm(`Delete "${e.title}"? All bookings will be cancelled and refunded (demo).`)) return;
+    if (!window.confirm(`Delete "${e.title}"? All bookings will be cancelled; captured Razorpay payments will be refunded.`)) return;
     try {
       await api(`/events/${e._id}`, { method: 'DELETE' });
       notify('success', `Deleted "${e.title}".`);

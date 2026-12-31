@@ -52,8 +52,6 @@ exports.listEvents = [
 exports.createBooking = [
   body('eventId').isMongoId().withMessage('A valid eventId is required'),
   body('quantity').optional().isInt({ min: 1, max: 10 }).withMessage('Quantity must be 1-10').toInt(),
-  body('payment').optional().isObject(),
-  body('payment.cardNumber').optional().matches(/^\d{12,19}$/).withMessage('Demo card number must be 12-19 digits'),
 ];
 
 exports.idParam = [objectId('id')];

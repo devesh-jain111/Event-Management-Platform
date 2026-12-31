@@ -16,14 +16,14 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(path, { method = 'GET', body, query, auth = true } = {}) {
+export async function api(path, { method = 'GET', body, query, auth = true, headers: extraHeaders = {} } = {}) {
   const url = new URL(`${API_URL}/api${path}`);
   if (query) {
     Object.entries(query).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
     });
   }
-  const headers = { Accept: 'application/json' };
+  const headers = { Accept: 'application/json', ...extraHeaders };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const token = auth ? getToken() : null;
   if (token) headers.Authorization = `Bearer ${token}`;

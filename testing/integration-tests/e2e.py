@@ -83,14 +83,13 @@ with sync_playwright() as p:
         expect(page.get_by_text("You're going!")).to_be_visible(timeout=15000)
     t5()
 
-    @step("Paid event: demo payment decline, then success")
+    @step("Paid event shows secure Razorpay checkout and actual amount")
     def t6():
         page.goto(f"{BASE}/events?q=Yoga"); page.locator(".event-card").first.click()
-        expect(page.get_by_text("Demo checkout")).to_be_visible(timeout=15000)
-        page.get_by_label("Card number").fill("4111 1111 1111 0000"); page.get_by_role("button", name=re.compile("Pay")).click()
-        expect(page.get_by_text("Demo payment declined")).to_be_visible(timeout=10000); shot(page, "09-demo-payment-declined")
-        page.get_by_label("Card number").fill("4242 4242 4242 4242"); page.get_by_role("button", name=re.compile("Pay")).click()
-        expect(page.get_by_text("Booking confirmed")).to_be_visible(timeout=15000)
+        expect(page.get_by_text("Secure payment with Razorpay")).to_be_visible(timeout=15000)
+        expect(page.get_by_role("button", name=re.compile("Continue to pay"))).to_be_visible()
+        expect(page.get_by_text("Choose from the payment methods enabled for this merchant account")).to_be_visible()
+        shot(page, "09-razorpay-checkout")
     t6()
 
     ticket_code = {}
@@ -103,12 +102,9 @@ with sync_playwright() as p:
         ticket_code["v"] = page.locator("p.font-mono").first.inner_text().strip(); shot(page, "10-qr-ticket")
     t7()
 
-    @step("Attendee dashboard lists bookings; cancel paid booking with demo refund")
+    @step("Attendee dashboard lists verified bookings")
     def t8():
-        page.goto(f"{BASE}/dashboard"); expect(page.get_by_text("Sunrise Yoga Retreat")).to_be_visible(timeout=15000); shot(page, "11-attendee-dashboard")
-        page.once("dialog", lambda d: d.accept())
-        page.locator(".card", has_text="Sunrise Yoga Retreat").get_by_role("button", name="Cancel").click()
-        expect(page.get_by_text(re.compile("Demo refund of"))).to_be_visible(timeout=15000)
+        page.goto(f"{BASE}/dashboard"); expect(page.get_by_text("Founders Breakfast Meetup")).to_be_visible(timeout=15000); shot(page, "11-attendee-dashboard")
     t8()
 
     @step("Attendee requests organizer access")

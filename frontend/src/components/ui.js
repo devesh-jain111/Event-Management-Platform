@@ -80,6 +80,7 @@ export function StatCard({ label, value, hint }) {
 }
 
 const STATUS = {
+  pending_payment: 'bg-amber-500/15 text-amber-300',
   confirmed: 'bg-emerald-500/15 text-emerald-300',
   valid: 'bg-emerald-500/15 text-emerald-300',
   published: 'bg-emerald-500/15 text-emerald-300',
@@ -91,6 +92,7 @@ const STATUS = {
   pending: 'bg-amber-500/15 text-amber-300',
   cancelled: 'bg-rose-500/15 text-rose-300',
   refunded: 'bg-rose-500/15 text-rose-300',
+  refund_failed: 'bg-rose-500/15 text-rose-300',
   rejected: 'bg-rose-500/15 text-rose-300',
   admin: 'bg-fuchsia-500/15 text-fuchsia-300',
   organizer: 'bg-violet/20 text-violet',
@@ -119,11 +121,3 @@ export function BackLink({ href, children }) {
   );
 }
 
-export function DemoNotice({ children }) {
-  return (
-    <div className="flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
-      <span className="font-extrabold">DEMO</span>
-      <span>{children || 'Payments are simulated. No real money is charged or refunded.'}</span>
-    </div>
-  );
-}

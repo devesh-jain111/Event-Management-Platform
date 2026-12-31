@@ -37,7 +37,7 @@ function Edit() {
         initial={e}
         submitLabel="Save changes"
         onSubmit={async (data) => {
-          if (data.status === 'cancelled' && e.status !== 'cancelled' && !window.confirm('Cancelling will cancel and refund (demo) every booking. Continue?')) return;
+          if (data.status === 'cancelled' && e.status !== 'cancelled' && !window.confirm('Cancelling will cancel every booking and request refunds for captured Razorpay payments. Continue?')) return;
           await api(`/events/${id}`, { method: 'PUT', body: data });
           router.push(`/events/${id}`);
         }}

@@ -6,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { CATEGORY_STYLE, formatDateTime, formatPrice } from '@/lib/format';
-import { Alert, BackLink, DemoNotice, ErrorState, Field, PageLoader, StatusBadge } from '@/components/ui';
+import { Alert, BackLink, ErrorState, Field, PageLoader, StatusBadge } from '@/components/ui';
 
 export default function EventDetailClient() {
   const { id } = useParams();
@@ -85,24 +85,69 @@ export default function EventDetailClient() {
 
 function BookingPanel({ event, myBooking, user, isPast, onBooked }) {
   const [quantity, setQuantity] = useState(1);
-  const [card, setCard] = useState({ number: '4242 4242 4242 4242', name: '', expiry: '12/30', cvc: '123' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const total = event.price * quantity;
   const maxQty = Math.min(10, event.seatsLeft);
 
+  const openCheckout = async (booking, payment, keyId) => {
+    if (!window.Razorpay) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+        script.onload = resolve;
+        script.onerror = () => reject(new Error('Could not load the secure Razorpay checkout. Please try again.'));
+        document.body.appendChild(script);
+      });
+    }
+    const checkout = new window.Razorpay({
+      key: keyId,
+      order_id: payment.orderId,
+      amount: Math.round(payment.amount * 100),
+      currency: payment.currency,
+      name: 'Eventify',
+      description: `${event.title} · ${booking.quantity} ticket(s)`,
+      prefill: { name: user.name, email: user.email },
+      notes: { bookingId: booking._id },
+      theme: { color: '#7c5cff' },
+      handler: async (response) => {
+        try {
+          const verified = await api('/payments/verify', { method: 'POST', body: response });
+          if (verified.verified) onBooked(verified.booking);
+          else onBooked(booking, true);
+        } catch (verifyError) {
+          setError(`${verifyError.message} Your booking is still being checked. You can review its status from your dashboard.`);
+          setBusy(false);
+          setTimeout(() => onBooked(booking, true), 900);
+        }
+      },
+      modal: { ondismiss: () => { setBusy(false); onBooked(booking, true); } },
+    });
+    checkout.on('payment.failed', (response) => {
+      setError(response.error?.description || 'Payment failed. You can retry securely from the booking page.');
+      setBusy(false);
+    });
+    checkout.open();
+  };
+
   const book = async (e) => {
     e.preventDefault();
     setError('');
-    const digits = card.number.replace(/\s/g, '');
-    if (event.price > 0 && !/^\d{12,19}$/.test(digits)) return setError('Enter a 12–19 digit demo card number');
     setBusy(true);
     try {
+      const idempotencyKey = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const res = await api('/bookings', {
         method: 'POST',
-        body: { eventId: event._id, quantity: Number(quantity), ...(event.price > 0 ? { payment: { cardNumber: digits } } : {}) },
+        body: { eventId: event._id, quantity: Number(quantity) },
+        headers: { 'Idempotency-Key': idempotencyKey },
       });
-      onBooked(res.booking);
+      if (event.price === 0) return onBooked(res.booking);
+      try {
+        await openCheckout(res.booking, res.payment, res.checkout.keyId);
+      } catch (checkoutError) {
+        onBooked(res.booking, true);
+        throw checkoutError;
+      }
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -116,8 +161,8 @@ function BookingPanel({ event, myBooking, user, isPast, onBooked }) {
 
       {myBooking ? (
         <div className="space-y-4">
-          <Alert type="success">You&apos;re going! You booked {myBooking.quantity} ticket(s).</Alert>
-          <Link href={`/bookings/${myBooking._id}`} className="btn btn-primary w-full">View my tickets</Link>
+          <Alert type={myBooking.status === 'confirmed' ? 'success' : 'info'}>{myBooking.status === 'confirmed' ? `You're going! You booked ${myBooking.quantity} ticket(s).` : 'Your booking is awaiting payment confirmation.'}</Alert>
+          <Link href={`/bookings/${myBooking._id}`} className="btn btn-primary w-full">{myBooking.status === 'confirmed' ? 'View my tickets' : 'View payment status'}</Link>
         </div>
       ) : event.status !== 'published' ? (
         <Alert type="warning">This event is not open for booking ({event.status}).</Alert>
@@ -142,15 +187,9 @@ function BookingPanel({ event, myBooking, user, isPast, onBooked }) {
             </select>
           </Field>
           {event.price > 0 && (
-            <div className="space-y-3 rounded-2xl border border-white/10 p-4">
-              <DemoNotice>Demo checkout: payment is simulated, no real money is charged. Cards ending in 0000 are declined.</DemoNotice>
-              <Field label="Card number">
-                <input className="input font-mono" inputMode="numeric" value={card.number} onChange={(e) => setCard({ ...card, number: e.target.value })} />
-              </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Expiry"><input className="input" value={card.expiry} onChange={(e) => setCard({ ...card, expiry: e.target.value })} /></Field>
-                <Field label="CVC"><input className="input" value={card.cvc} onChange={(e) => setCard({ ...card, cvc: e.target.value })} /></Field>
-              </div>
+            <div className="space-y-2 rounded-2xl border border-white/10 p-4 text-sm">
+              <p className="font-semibold">Secure payment with Razorpay</p>
+              <p className="text-xs leading-5 text-muted">Choose from the payment methods enabled for this merchant account, including UPI, cards, net banking and supported wallets.</p>
             </div>
           )}
           <div className="flex items-center justify-between border-t border-white/10 pt-4 text-sm">
@@ -158,7 +197,7 @@ function BookingPanel({ event, myBooking, user, isPast, onBooked }) {
             <strong className="text-lg">{formatPrice(total)}</strong>
           </div>
           <button className="btn btn-primary w-full" disabled={busy}>
-            {busy ? 'Booking…' : event.price > 0 ? `Pay ${formatPrice(total)} (demo)` : 'Reserve free ticket'}
+            {busy ? 'Opening secure checkout…' : event.price > 0 ? `Continue to pay ${formatPrice(total)}` : 'Reserve free ticket'}
           </button>
           <p className="text-center text-xs text-muted">{event.seatsLeft} seat(s) left · max 10 per booking · one booking per person</p>
         </form>
@@ -166,3 +205,4 @@ function BookingPanel({ event, myBooking, user, isPast, onBooked }) {
     </div>
   );
 }
+

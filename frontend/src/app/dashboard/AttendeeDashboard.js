@@ -30,10 +30,10 @@ function Dashboard() {
   useEffect(load, [load]);
 
   const cancel = async (b) => {
-    if (!window.confirm(`Cancel your booking for "${b.event?.title}"?${b.paymentStatus === 'paid' ? ' A demo refund will be recorded.' : ''}`)) return;
+    if (!window.confirm(`Cancel your booking for "${b.event?.title}"?${b.paymentStatus === 'paid' ? ' A Razorpay refund will be requested.' : ''}`)) return;
     try {
       const r = await api(`/bookings/${b._id}/cancel`, { method: 'PATCH', body: { reason: 'Cancelled by attendee' } });
-      setMsg({ type: 'success', text: r.refund ? `Booking cancelled. Demo refund of ${formatPrice(r.refund.amount)} recorded.` : 'Booking cancelled.' });
+      setMsg({ type: 'success', text: r.refund ? `Booking cancelled. A Razorpay refund of ${formatPrice(r.refund.amount)} was submitted.` : 'Booking cancelled.' });
       load();
     } catch (e) {
       setMsg({ type: 'error', text: e.message });
@@ -41,7 +41,7 @@ function Dashboard() {
   };
 
   const now = new Date();
-  const upcoming = state.bookings.filter((b) => b.status === 'confirmed' && b.event && new Date(b.event.startDate) > now);
+  const upcoming = state.bookings.filter((b) => ['confirmed', 'pending_payment'].includes(b.status) && b.event && new Date(b.event.startDate) > now);
   const past = state.bookings.filter((b) => b.status === 'confirmed' && b.event && new Date(b.event.startDate) <= now);
   const cancelled = state.bookings.filter((b) => b.status === 'cancelled');
   const lists = { upcoming, past, cancelled };
@@ -91,7 +91,7 @@ function Dashboard() {
                 <p className="text-sm text-muted">{b.quantity} ticket(s) · {formatPrice(b.totalAmount)}</p>
               </div>
               <div className="flex gap-2">
-                <Link href={`/bookings/${b._id}`} className="btn btn-primary btn-sm">{b.status === 'confirmed' ? 'View tickets' : 'Details'}</Link>
+                <Link href={`/bookings/${b._id}`} className="btn btn-primary btn-sm">{b.status === 'confirmed' ? 'View tickets' : b.status === 'pending_payment' ? 'Payment status' : 'Details'}</Link>
                 {tab === 'upcoming' && <button onClick={() => cancel(b)} className="btn btn-danger btn-sm">Cancel</button>}
               </div>
             </div>

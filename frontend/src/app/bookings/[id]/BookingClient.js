@@ -6,7 +6,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { formatDateTime, formatPrice } from '@/lib/format';
 import RequireAuth from '@/components/RequireAuth';
-import { Alert, BackLink, DemoNotice, ErrorState, PageLoader, StatusBadge } from '@/components/ui';
+import { Alert, BackLink, ErrorState, PageLoader, StatusBadge } from '@/components/ui';
 
 export default function BookingClient() {
   return (
@@ -21,6 +21,7 @@ function Booking() {
   const isNew = useSearchParams().get('new') === '1';
   const [state, setState] = useState({ loading: true, error: '', data: null });
   const [msg, setMsg] = useState({ type: '', text: '' });
+  const [paying, setPaying] = useState(false);
 
   const load = useCallback(() => {
     api(`/bookings/${id}`)
@@ -33,10 +34,60 @@ function Booking() {
     if (!window.confirm('Cancel this booking? Your tickets will be voided.')) return;
     try {
       const r = await api(`/bookings/${id}/cancel`, { method: 'PATCH', body: { reason: 'Cancelled by attendee' } });
-      setMsg({ type: 'success', text: r.refund ? `Booking cancelled. Demo refund of ${formatPrice(r.refund.amount)} recorded.` : 'Booking cancelled.' });
+      setMsg({ type: 'success', text: r.refund ? `Booking cancelled. A Razorpay refund of ${formatPrice(r.refund.amount)} was submitted.` : 'Booking cancelled.' });
       load();
     } catch (e) {
       setMsg({ type: 'error', text: e.message });
+    }
+  };
+
+  const retryPayment = async () => {
+    setPaying(true);
+    setMsg({ type: '', text: '' });
+    try {
+      const result = await api(`/bookings/${id}/checkout`, { method: 'POST' });
+      if (!window.Razorpay) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+          script.onload = resolve;
+          script.onerror = () => reject(new Error('Could not load the secure Razorpay checkout.'));
+          document.body.appendChild(script);
+        });
+      }
+      const checkout = new window.Razorpay({
+        key: result.checkout.keyId,
+        order_id: result.payment.orderId,
+        amount: Math.round(result.payment.amount * 100),
+        currency: result.payment.currency,
+        name: 'Eventify',
+        description: `${result.booking.event?.title || 'Event tickets'} · ${result.booking.quantity} ticket(s)`,
+        prefill: { name: result.booking.user?.name, email: result.booking.user?.email },
+        notes: { bookingId: result.booking._id },
+        theme: { color: '#7c5cff' },
+        handler: async (response) => {
+          try {
+            const verified = await api('/payments/verify', { method: 'POST', body: response });
+            setMsg(verified.verified
+              ? { type: 'success', text: 'Payment verified. Your tickets are ready.' }
+              : { type: 'info', text: 'Payment is processing. This page will show your tickets after Razorpay confirms capture.' });
+          } catch (e) {
+            setMsg({ type: 'warning', text: `${e.message} Payment status is still being checked; refresh this page shortly.` });
+          } finally {
+            setPaying(false);
+            load();
+          }
+        },
+        modal: { ondismiss: () => { setPaying(false); load(); } },
+      });
+      checkout.on('payment.failed', (response) => {
+        setMsg({ type: 'error', text: response.error?.description || 'Payment failed. You can retry checkout.' });
+        setPaying(false);
+      });
+      checkout.open();
+    } catch (e) {
+      setMsg({ type: 'error', text: e.message });
+      setPaying(false);
     }
   };
 
@@ -64,16 +115,26 @@ function Booking() {
         </dl>
         {payment && (
           <div className="mt-6 space-y-2">
-            <DemoNotice />
             <p className="text-xs text-muted">Payment ref <span className="font-mono">{payment.reference}</span> · {payment.status}{refund && ` · refunded ${formatPrice(refund.amount)} on ${formatDateTime(refund.createdAt)}`}</p>
           </div>
         )}
+        {booking.status === 'pending_payment' && (
+          <div className="mt-6 space-y-3">
+            <Alert type="info">Your seats are reserved while payment is pending. Tickets appear here only after Razorpay confirms the payment.</Alert>
+            <button className="btn btn-primary" disabled={paying} onClick={retryPayment}>{paying ? 'Opening secure checkout…' : `Pay ${formatPrice(booking.totalAmount)} with Razorpay`}</button>
+            <button className="btn btn-ghost ml-2" onClick={load}>Refresh payment status</button>
+          </div>
+        )}
+        {booking.status === 'pending_payment' && upcoming && (
+          <button className="btn btn-danger btn-sm mt-4" onClick={cancel}>Cancel pending booking</button>
+        )}
         {booking.status === 'confirmed' && upcoming && (
-          <button className="btn btn-danger btn-sm mt-6" onClick={cancel}>Cancel booking{payment ? ' & refund (demo)' : ''}</button>
+          <button className="btn btn-danger btn-sm mt-6" onClick={cancel}>Cancel booking{payment ? ' & request refund' : ''}</button>
         )}
       </div>
 
       <h2 className="mb-4 text-xl font-extrabold">Tickets</h2>
+      {tickets.length === 0 && booking.status === 'pending_payment' && <p className="card p-5 text-sm text-muted">Tickets will be generated automatically after verified payment.</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         {tickets.map((t, i) => (
           <Link key={t._id} href={`/tickets/${t._id}`} className="card flex items-center justify-between p-5 transition hover:border-violet/40">

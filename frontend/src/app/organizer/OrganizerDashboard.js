@@ -27,7 +27,7 @@ function Dashboard() {
   useEffect(load, [load]);
 
   const remove = async (ev) => {
-    const warn = ev.ticketsSold ? ` ${ev.ticketsSold} sold ticket(s) will be cancelled and refunded (demo).` : '';
+    const warn = ev.ticketsSold ? ` ${ev.ticketsSold} ticket(s) will be cancelled; captured Razorpay payments will be refunded.` : '';
     if (!window.confirm(`Delete "${ev.title}"? This cannot be undone.${warn}`)) return;
     try {
       const r = await api(`/events/${ev._id}`, { method: 'DELETE' });
@@ -61,7 +61,7 @@ function Dashboard() {
         <StatCard label="Events" value={events.length} />
         <StatCard label="Upcoming & live" value={upcoming} />
         <StatCard label="Tickets sold" value={sold} />
-        <StatCard label="Gross sales" value={formatPrice(revenue)} hint="Demo payments" />
+        <StatCard label="Ticket value" value={formatPrice(revenue)} hint="Based on current ticket count and price" />
       </div>
 
       {state.loading ? (

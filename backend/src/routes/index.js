@@ -14,6 +14,7 @@ router.get('/health', (req, res) => {
 router.use('/auth', require('./authRoutes'));
 router.use('/events', require('./eventRoutes'));
 router.use('/bookings', require('./bookingRoutes'));
+router.use('/payments', require('./paymentRoutes'));
 router.use('/tickets', require('./ticketRoutes'));
 router.use('/admin', require('./adminRoutes'));
 

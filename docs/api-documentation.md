@@ -33,10 +33,17 @@ Status codes: 400 validation / bad id, 401 missing or invalid token, 403 wrong r
 ## Bookings
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| POST | `/bookings` | any | `{ eventId, quantity (1-10), payment?: { cardNumber, cardName } }` — payment required for paid events (demo). Returns `{ booking, tickets, payment }`. 409 if already booked or not enough seats |
+| POST | `/bookings` | any | `{ eventId, quantity (1-10) }`; include an `Idempotency-Key` header. Free events return confirmed bookings and tickets. Paid events return a pending booking and server-created Razorpay order. |
+| POST | `/bookings/:id/checkout` | owner | Creates a new Razorpay order after a failed attempt, or returns the current pending attempt. |
 | GET | `/bookings/mine` | any | My bookings |
 | GET | `/bookings/:id` | owner/admin | Booking with tickets and payment |
-| PATCH | `/bookings/:id/cancel` | owner/admin | Cancels, releases seats, voids tickets, records demo refund |
+| PATCH | `/bookings/:id/cancel` | owner/admin | Cancels, releases seats, voids tickets, and requests a Razorpay refund for a captured payment |
+
+## Payments
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| POST | `/payments/verify` | owner | Verifies Razorpay checkout signature, fetches payment status from Razorpay, and confirms only a captured payment |
+| POST | `/payments/webhook` | Razorpay signature | Validates `X-Razorpay-Signature` against the raw request body; handles payment capture/failure and refund processed/failed events idempotently |
 
 ## Tickets
 | Method | Path | Auth | Description |
@@ -49,7 +56,7 @@ Status codes: 400 validation / bad id, 401 missing or invalid token, 403 wrong r
 ## Admin (admin only)
 | Method | Path | Description |
 |---|---|---|
-| GET | `/admin/stats` | Counts + demo net revenue |
+| GET | `/admin/stats` | Counts + verified net Razorpay revenue |
 | GET | `/admin/users?q=&role=` | Users |
 | PATCH | `/admin/users/:id` | `{ role?, isActive? }` (cannot change self) |
 | GET | `/admin/organizer-requests` | Pending requests |
@@ -61,6 +68,6 @@ Status codes: 400 validation / bad id, 401 missing or invalid token, 403 wrong r
 ```bash
 TOKEN=$(curl -s -X POST localhost:5000/api/auth/login -H 'Content-Type: application/json' \
   -d '{"email":"attendee@eventify.demo","password":"Demo@12345"}' | node -pe 'JSON.parse(require("fs").readFileSync(0)).token')
-curl -s -X POST localhost:5000/api/bookings -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+curl -s -X POST localhost:5000/api/bookings -H "Authorization: Bearer $TOKEN" -H 'Idempotency-Key: <unique-request-id>' -H 'Content-Type: application/json' \
   -d '{"eventId":"<id>","quantity":2}'
 ```
