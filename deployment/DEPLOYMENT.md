@@ -23,7 +23,7 @@ Target: **MongoDB Atlas** (database) → **Render** (API) → **Vercel** (fronte
    - `RAZORPAY_KEY_SECRET=<Razorpay Test Mode key secret>`
    - `RAZORPAY_WEBHOOK_SECRET=<secret configured for the Razorpay webhook>`
 4. Deploy, then open `https://<service>.onrender.com/api/health` → expect `"database":"connected"`.
-5. Optional demo data: Render Shell → `npm run seed` (**wipes** existing data).
+5. Optional sample events: set `SEED_DEMO_EVENTS=true` and deploy. This adds eight clearly labeled fictional test events without clearing existing users, events, or bookings. It is blocked unless `RAZORPAY_MODE=test`. Set it to `false` after the events appear. Do not run `npm run seed` on a database that contains data; that command resets collections.
 
 ## 3. Frontend on Vercel
 1. https://vercel.com/new → import the repo, root directory `frontend` (Next.js detected).
